@@ -41,7 +41,7 @@ Write-Host "✓ Dashboard built" -ForegroundColor Green
 
 # ── Start stack ───────────────────────────────────────────────────────────────
 Write-Host ""
-Write-Host "Starting Docker Compose stack..."
+Write-Host "Starting Docker Compose stack (first run builds MinIO from source, allow 5-10 min)..."
 docker compose up --build -d
 Write-Host ""
 

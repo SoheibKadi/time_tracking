@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 class _Bucket:
     keystrokes: int = 0
     mouse_clicks: int = 0
+    scroll_clicks: int = 0
     mouse_distance_px: float = 0.0
     _last_pos: tuple = field(default_factory=lambda: (0, 0))
 
@@ -34,6 +35,10 @@ class ActivitySampler:
                 with self._lock:
                     self._bucket.mouse_clicks += 1
 
+        def on_scroll(x, y, dx, dy):
+            with self._lock:
+                self._bucket.scroll_clicks += 1
+
         def on_move(x, y):
             with self._lock:
                 lx, ly = self._bucket._last_pos
@@ -52,7 +57,7 @@ class ActivitySampler:
             self._listener_kb = None
 
         try:
-            self._listener_mouse = mouse.Listener(on_click=on_click, on_move=on_move)
+            self._listener_mouse = mouse.Listener(on_click=on_click, on_move=on_move, on_scroll=on_scroll)
             self._listener_mouse.start()
         except Exception as exc:
             import logging
@@ -73,6 +78,7 @@ class ActivitySampler:
             data = {
                 "keystrokes": self._bucket.keystrokes,
                 "mouse_clicks": self._bucket.mouse_clicks,
+                "scroll_clicks": self._bucket.scroll_clicks,
                 "mouse_distance_px": int(self._bucket.mouse_distance_px),
                 "sampled_at": datetime.now(timezone.utc).isoformat(),
             }
@@ -81,4 +87,4 @@ class ActivitySampler:
 
     def has_any_activity(self) -> bool:
         with self._lock:
-            return bool(self._bucket.keystrokes or self._bucket.mouse_clicks or self._bucket.mouse_distance_px)
+            return bool(self._bucket.keystrokes or self._bucket.mouse_clicks or self._bucket.scroll_clicks or self._bucket.mouse_distance_px)

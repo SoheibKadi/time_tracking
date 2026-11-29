@@ -41,7 +41,8 @@ def capture() -> tuple[bytes, str, datetime]:
         logger.info("Applying blocklist blur (window: %r)", window_title)
         img = blocklist.blur_image(img)
 
-    img.thumbnail((1280, 800), Image.LANCZOS)
+        # No client-side resize — full resolution is sent to the backend so
+        # screenshots remain legible on 1080p+/multi-monitor setups.
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
     data = buf.getvalue()

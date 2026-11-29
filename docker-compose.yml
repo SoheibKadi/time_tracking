@@ -15,7 +15,7 @@ services:
       retries: 10
 
   storage:
-    image: minio/minio:latest
+    build: ./storage
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -24,9 +24,10 @@ services:
     volumes:
       - minio_data:/data
     ports:
+      - "9000:9000"   # S3 API (needed for presigned screenshot URLs)
       - "9001:9001"   # MinIO console (admin only)
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live"]
       interval: 5s
       timeout: 5s
       retries: 10

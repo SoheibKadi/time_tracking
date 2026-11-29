@@ -3,8 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { format, differenceInMinutes, differenceInSeconds, parseISO } from 'date-fns'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
-import { Copy, RefreshCw, ArrowLeft, Check, X, Eye, Download } from 'lucide-react'
-import { api, exportContractCSV, deleteScreenshot } from '@/lib/api'
+import { Copy, RefreshCw, ArrowLeft, Check, X, Eye, Download, Trash2 } from 'lucide-react'
+import { api, exportContractCSV, deleteScreenshot, deleteWindow } from '@/lib/api'
 import type { Contract, TimeWindow } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -155,6 +155,7 @@ export default function ContractDetail() {
   const [csvFrom, setCsvFrom] = useState('')
   const [csvTo, setCsvTo] = useState('')
   const [csvLoading, setCsvLoading] = useState(false)
+  const [deleteWindowId, setDeleteWindowId] = useState<string | null>(null)
 
   const { data: contracts } = useQuery<Contract[]>({
     queryKey: ['contracts'],
@@ -162,11 +163,12 @@ export default function ContractDetail() {
   })
   const contract = contracts?.find((c) => c.id === id)
 
-  const { data: windows = [] } = useQuery<TimeWindow[]>({
+  const { data: rawWindows = [] } = useQuery<TimeWindow[]>({
     queryKey: ['windows', id],
     queryFn: async () => (await api.get(`/v1/windows/contract/${id}`)).data,
     enabled: !!id,
   })
+  const windows = rawWindows.filter((w) => w.status !== 'deleted')
 
   const resolveDispute = useMutation({
     mutationFn: async ({ windowId, accept }: { windowId: string; accept: boolean }) => {
@@ -178,6 +180,16 @@ export default function ContractDetail() {
       toast({ title: 'Dispute resolved' })
     },
     onError: () => toast({ title: 'Failed to resolve dispute', variant: 'destructive' }),
+  })
+
+  const removeWindow = useMutation({
+    mutationFn: (windowId: string) => deleteWindow(windowId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['windows', id] })
+      toast({ title: 'Time window removed' })
+      setDeleteWindowId(null)
+    },
+    onError: () => toast({ title: 'Failed to remove window', variant: 'destructive' }),
   })
 
   const regenerateToken = useMutation({
@@ -194,7 +206,7 @@ export default function ContractDetail() {
 
   const copyShareUrl = () => {
     if (!contract) return
-    const url = `${window.location.origin}/share/${contract.share_token}`
+    const url = `${window.location.origin}/client/${contract.share_token}`
     navigator.clipboard.writeText(url)
     toast({ title: 'Share URL copied' })
   }
@@ -327,6 +339,28 @@ export default function ContractDetail() {
         </DialogContent>
       </Dialog>
 
+      {/* Delete Window Confirmation */}
+      <Dialog open={!!deleteWindowId} onOpenChange={(open) => !open && setDeleteWindowId(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Remove time window?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            This window will be marked as deleted and excluded from billing. This cannot be undone.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteWindowId(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={removeWindow.isPending}
+              onClick={() => deleteWindowId && removeWindow.mutate(deleteWindowId)}
+            >
+              {removeWindow.isPending ? 'Removing…' : 'Remove'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Activity Chart */}
       {chartPoints.length > 0 && (
         <Card>
@@ -391,12 +425,13 @@ export default function ContractDetail() {
                 <TableHead>Activity</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Screenshot</TableHead>
+                  <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {windows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">No time windows yet</TableCell>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground py-8">No time windows yet</TableCell>
                 </TableRow>
               ) : (
                 windows.map((w) => {
@@ -432,6 +467,19 @@ export default function ContractDetail() {
                       </TableCell>
                       <TableCell>
                         <ScreenshotThumb windowId={w.id} windowEndedAt={w.ended_at} contractId={id} />
+                      </TableCell>
+                      <TableCell>
+                        {w.status !== 'deleted' && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                            onClick={() => setDeleteWindowId(w.id)}
+                            title="Remove window"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   )

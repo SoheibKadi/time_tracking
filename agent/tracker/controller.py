@@ -203,6 +203,7 @@ class SessionController(threading.Thread):
                 sample_index=self._sample_index,
                 keystrokes=sample["keystrokes"],
                 mouse_clicks=sample["mouse_clicks"],
+                scroll_clicks=sample["scroll_clicks"],
                 mouse_distance_px=sample["mouse_distance_px"],
                 sampled_at=datetime.fromisoformat(sample["sampled_at"].replace("Z", "+00:00")),
             ))
@@ -235,5 +236,6 @@ class SessionController(threading.Thread):
         samples = db.query(LocalActivitySample).filter(LocalActivitySample.window_id == window_id).all()
         total_keys = sum(s.keystrokes for s in samples)
         total_clicks = sum(s.mouse_clicks for s in samples)
-        score = (total_keys + total_clicks * 5) / config.activity_scale_factor
+        total_scroll = sum(s.scroll_clicks for s in samples)
+        score = (total_keys + total_clicks * 5 + total_scroll * 2) / config.activity_scale_factor
         return max(0, min(10, round(score)))

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.deps import get_db, get_current_user
@@ -49,6 +49,25 @@ def submit_window(body: WindowCreate, user: User = Depends(get_current_user), db
         mark_updated(str(contract.share_token))
 
     return window
+
+@router.delete("/{window_id}", status_code=204)
+def delete_window(
+    window_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    window = (
+        db.query(TimeWindow)
+        .join(WorkSession)
+        .filter(TimeWindow.id == window_id, WorkSession.worker_id == user.id)
+        .first()
+    )
+    if not window:
+        raise HTTPException(status_code=404, detail="Window not found")
+    window.status = WindowStatus.deleted
+    db.commit()
+    return Response(status_code=204)
+
 
 @router.get("/contract/{contract_id}", response_model=List[WindowOut])
 def list_windows(

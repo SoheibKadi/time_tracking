@@ -3,6 +3,7 @@ import sys
 import logging
 
 from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QSystemTrayIcon
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s %(message)s")
 
@@ -11,7 +12,7 @@ if __name__ == "__main__":
     app.setQuitOnLastWindowClosed(False)
     app.setApplicationName("Time Tracker")
 
-    if not QApplication.isSystemTrayAvailable():
+    if not QSystemTrayIcon.isSystemTrayAvailable():
         print("System tray not available on this system.", file=sys.stderr)
         sys.exit(1)
 

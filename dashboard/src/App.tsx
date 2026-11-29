@@ -32,6 +32,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/share/:token" element={<ClientSharePage />} />
+        <Route path="/client/:token" element={<ClientSharePage />} />
         <Route
           path="/dashboard"
           element={

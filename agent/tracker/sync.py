@@ -102,7 +102,10 @@ class SyncAgent(threading.Thread):
     def _sync_windows(self, client: httpx.Client) -> None:
         db = SessionLocal()
         try:
-            pending = db.query(LocalWindow).filter(LocalWindow.sync_status == SyncStatus.pending).all()
+            pending = db.query(LocalWindow).filter(
+                LocalWindow.sync_status == SyncStatus.pending,
+                LocalWindow.ended_at > LocalWindow.started_at,  # only closed windows
+            ).all()
             for w in pending:
                 session = db.query(LocalSession).filter(LocalSession.id == w.session_id).first()
                 if not session or not session.remote_session_id:
@@ -114,6 +117,7 @@ class SyncAgent(threading.Thread):
                         "sample_index": s.sample_index,
                         "keystrokes": s.keystrokes,
                         "mouse_clicks": s.mouse_clicks,
+                            "scroll_clicks": s.scroll_clicks,
                         "mouse_distance_px": s.mouse_distance_px,
                         "sampled_at": s.sampled_at.isoformat(),
                     })

@@ -10,6 +10,7 @@ class ActivitySampleIn(BaseModel):
     sample_index: int
     keystrokes: int
     mouse_clicks: int
+    scroll_clicks: int = 0
     mouse_distance_px: int
     sampled_at: datetime
 

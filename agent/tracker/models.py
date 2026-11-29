@@ -42,6 +42,7 @@ class LocalActivitySample(Base):
     sample_index = Column(SmallInteger, nullable=False)
     keystrokes = Column(Integer, nullable=False, default=0)
     mouse_clicks = Column(Integer, nullable=False, default=0)
+    scroll_clicks = Column(Integer, nullable=False, default=0)
     mouse_distance_px = Column(BigInteger, nullable=False, default=0)
     sampled_at = Column(DateTime, nullable=False)
 
