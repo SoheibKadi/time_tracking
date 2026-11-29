@@ -12,5 +12,7 @@ def render_invoice_pdf(context: dict) -> bytes:
     template = _jinja_env.get_template("invoice.html")
     html_str = template.render(**context)
     buf = io.BytesIO()
-    HTML(string=html_str).write_pdf(buf)
+    # uncompressed_pdf=True avoids a WeasyPrint 62.x zopfli compression bug
+    # ("'super' object has no attribute 'transform'"); file size is negligible.
+    HTML(string=html_str).write_pdf(buf, uncompressed_pdf=True)
     return buf.getvalue()
