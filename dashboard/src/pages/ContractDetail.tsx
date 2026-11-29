@@ -75,7 +75,7 @@ function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThum
         return r - 1
       })
     }, 1000)
-    api.get<{ id?: string; url: string }>(`/v1/screenshots/${windowId}/image`)
+    api.get<{ id?: string; url: string }>(`/v1/screenshots/by-window/${windowId}`)
       .then(({ data }) => { if (data.id) setScreenshotId(data.id) })
       .catch(() => {})
     return () => {
@@ -90,7 +90,7 @@ function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThum
     }
     setLoading(true)
     try {
-      const { data } = await api.get<{ id?: string; url: string }>(`/v1/screenshots/${windowId}/image`)
+      const { data } = await api.get<{ id?: string; url: string }>(`/v1/screenshots/by-window/${windowId}`)
       setFullSrc(data.url)
       if (data.id) setScreenshotId(data.id)
     } catch {

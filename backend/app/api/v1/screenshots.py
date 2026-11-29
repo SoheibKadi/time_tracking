@@ -52,6 +52,21 @@ def upload(
     return screenshot
 
 
+@router.get("/by-window/{window_id}")
+def get_image_by_window(window_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    screenshot = (
+        db.query(Screenshot)
+        .join(TimeWindow)
+        .join(WorkSession)
+        .filter(TimeWindow.id == window_id, WorkSession.worker_id == user.id, Screenshot.deleted_at.is_(None))
+        .first()
+    )
+    if not screenshot:
+        raise HTTPException(status_code=404, detail="Screenshot not found")
+    url = get_presigned_url(screenshot.storage_key)
+    return {"id": str(screenshot.id), "url": url}
+
+
 @router.get("/{screenshot_id}/image")
 def get_image(screenshot_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     screenshot = (
