@@ -105,6 +105,9 @@ export const deleteScreenshot = (screenshotId: string) =>
 export const deleteWindow = (windowId: string) =>
   api.delete(`/v1/windows/${windowId}`)
 
+export const deleteInvoice = (invoiceId: string) =>
+  api.delete(`/v1/invoices/${invoiceId}`)
+
 export const blocklistApi = {
   list: () => api.get<BlocklistItem[]>('/v1/blocklist'),
   add: (pattern: string) => api.post<BlocklistItem>('/v1/blocklist', { pattern }),

@@ -18,6 +18,7 @@ export interface Contract {
   weekly_hour_limit?: number
   screenshot_interval_min: number
   status: ContractStatus
+  auto_invoice: boolean
   share_token: string
   created_at: string
   client_profile?: ClientProfile

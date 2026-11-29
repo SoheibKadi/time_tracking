@@ -1,12 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import { format, parseISO, isPast } from 'date-fns'
-import { Plus, Download, Send, CheckCircle } from 'lucide-react'
-import { api } from '@/lib/api'
+import { Plus, Download, Send, CheckCircle, Trash2 } from 'lucide-react'
+import { api, deleteInvoice } from '@/lib/api'
 import type { Invoice } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 
 function invoiceStatusVariant(invoice: Invoice): 'muted' | 'info' | 'success' | 'destructive' {
@@ -26,10 +28,21 @@ function invoiceStatusLabel(invoice: Invoice): string {
 export default function InvoiceList() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
+  const [deleteId, setDeleteId] = useState<string | null>(null)
 
   const { data: invoices = [] } = useQuery<Invoice[]>({
     queryKey: ['invoices'],
     queryFn: async () => (await api.get('/v1/invoices')).data,
+  })
+
+  const removeInvoice = useMutation({
+    mutationFn: (id: string) => deleteInvoice(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] })
+      toast({ title: 'Invoice deleted' })
+      setDeleteId(null)
+    },
+    onError: () => toast({ title: 'Failed to delete invoice', variant: 'destructive' }),
   })
 
   const updateInvoice = useMutation({
@@ -57,6 +70,21 @@ export default function InvoiceList() {
 
   return (
     <div className="p-8">
+      {/* Delete confirmation */}
+      <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Delete invoice?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">This cannot be undone.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteId(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={removeInvoice.isPending}
+              onClick={() => deleteId && removeInvoice.mutate(deleteId)}>
+              {removeInvoice.isPending ? 'Deleting…' : 'Delete'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-2xl font-bold">Invoices</h1>
         <Button asChild>
@@ -118,6 +146,10 @@ export default function InvoiceList() {
                           <CheckCircle className="h-4 w-4 text-green-600" />
                         </Button>
                       )}
+                      <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive"
+                        title="Delete invoice" onClick={() => setDeleteId(invoice.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

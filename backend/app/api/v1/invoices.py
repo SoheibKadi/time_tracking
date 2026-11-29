@@ -105,6 +105,14 @@ def list_invoices(user: User = Depends(get_current_user), db: Session = Depends(
     )
 
 
+@router.delete("/{invoice_id}", status_code=204)
+def delete_invoice(invoice_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    invoice = _get_or_404(invoice_id, user, db)
+    db.delete(invoice)
+    db.commit()
+    return Response(status_code=204)
+
+
 @router.patch("/{invoice_id}", response_model=InvoiceOut)
 def update_invoice(
     invoice_id: uuid.UUID,
