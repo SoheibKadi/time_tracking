@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { ScreenshotViewer } from '@/components/ScreenshotViewer'
 import { cn } from '@/lib/utils'
 
 function windowBadgeVariant(status: ShareWindow['status']): 'success' | 'warning' | 'muted' | 'outline' {
@@ -50,7 +51,6 @@ interface ScreenshotThumbProps {
 function ScreenshotThumb({ token, screenshotId, thumbnailUrl }: ScreenshotThumbProps) {
   const [revealed, setRevealed] = useState(false)
   const [fullSrc, setFullSrc] = useState<string | null>(null)
-  const [zoom, setZoom] = useState(1)
 
   const handleClick = async () => {
     if (!revealed) {
@@ -62,13 +62,6 @@ function ScreenshotThumb({ token, screenshotId, thumbnailUrl }: ScreenshotThumbP
       setFullSrc(data.url)
     } catch {
       // ignore
-    }
-  }
-
-  const handleWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey) {
-      e.preventDefault()
-      setZoom((z) => Math.min(5, Math.max(0.25, z + (e.deltaY > 0 ? -0.2 : 0.2))))
     }
   }
 
@@ -96,33 +89,7 @@ function ScreenshotThumb({ token, screenshotId, thumbnailUrl }: ScreenshotThumbP
           </div>
         )}
       </button>
-      {fullSrc && (
-        <Dialog open onOpenChange={() => { setFullSrc(null); setZoom(1) }}>
-          <DialogContent className="max-w-[95vw] w-[95vw] p-0">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b bg-muted/40 text-xs text-muted-foreground select-none">
-              <span>Ctrl+Scroll to zoom · scroll to pan</span>
-              <div className="flex items-center gap-1">
-                <button className="px-2 py-0.5 rounded hover:bg-muted" onClick={() => setZoom(z => Math.max(0.25, z - 0.25))}>−</button>
-                <span className="w-14 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-                <button className="px-2 py-0.5 rounded hover:bg-muted" onClick={() => setZoom(z => Math.min(5, z + 0.25))}>+</button>
-                <button className="px-2 py-0.5 rounded hover:bg-muted ml-1" onClick={() => setZoom(1)}>Reset</button>
-              </div>
-            </div>
-            <div
-              className="overflow-auto"
-              style={{ maxHeight: '85vh' }}
-              onWheel={handleWheel}
-            >
-              <img
-                src={fullSrc}
-                alt="Screenshot full"
-                style={{ width: `${zoom * 100}%`, minWidth: zoom < 1 ? '100%' : undefined, display: 'block' }}
-                draggable={false}
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      {fullSrc && <ScreenshotViewer src={fullSrc} onClose={() => setFullSrc(null)} />}
     </>
   )
 }

@@ -5,6 +5,7 @@ import { format, differenceInMinutes, differenceInSeconds, parseISO } from 'date
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { Copy, RefreshCw, ArrowLeft, Check, X, Eye, Download, Trash2, CalendarClock } from 'lucide-react'
 import { api, exportContractCSV, deleteScreenshot, deleteWindow } from '@/lib/api'
+import { ScreenshotViewer } from '@/components/ScreenshotViewer'
 import type { Contract, TimeWindow } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -51,7 +52,6 @@ interface ScreenshotThumbProps {
 function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThumbProps) {
   const [revealed, setRevealed] = useState(false)
   const [fullSrc, setFullSrc] = useState<string | null>(null)
-  const [zoom, setZoom] = useState(1)
   const [loading, setLoading] = useState(false)
   const [screenshotId, setScreenshotId] = useState<string | null>(null)
   const [remaining, setRemaining] = useState(0)
@@ -100,14 +100,6 @@ function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThum
     }
   }
 
-  const handleWheel = (e: React.WheelEvent) => {
-    if (e.ctrlKey) {
-      e.preventDefault()
-      setZoom((z) => Math.min(5, Math.max(0.25, z + (e.deltaY > 0 ? -0.2 : 0.2))))
-    }
-    // Without Ctrl: scroll normally
-  }
-
   const handleDelete = async () => {
     if (!screenshotId) return
     try {
@@ -144,35 +136,7 @@ function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThum
           Delete ({remaining}s)
         </Button>
       )}
-      {fullSrc && (
-        <Dialog open onOpenChange={() => { setFullSrc(null); setZoom(1) }}>
-          <DialogContent className="max-w-[95vw] w-[95vw] p-0">
-            {/* Toolbar */}
-            <div className="flex items-center justify-between px-3 py-1.5 border-b bg-muted/40 text-xs text-muted-foreground select-none">
-              <span>Ctrl+Scroll to zoom · scroll to pan</span>
-              <div className="flex items-center gap-1">
-                <button className="px-2 py-0.5 rounded hover:bg-muted" onClick={() => setZoom(z => Math.max(0.25, z - 0.25))}>−</button>
-                <span className="w-14 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-                <button className="px-2 py-0.5 rounded hover:bg-muted" onClick={() => setZoom(z => Math.min(5, z + 0.25))}>+</button>
-                <button className="px-2 py-0.5 rounded hover:bg-muted ml-1" onClick={() => setZoom(1)}>Reset</button>
-              </div>
-            </div>
-            {/* Scrollable image area */}
-            <div
-              className="overflow-auto"
-              style={{ maxHeight: '85vh' }}
-              onWheel={handleWheel}
-            >
-              <img
-                src={fullSrc}
-                alt="Screenshot"
-                style={{ width: `${zoom * 100}%`, minWidth: zoom < 1 ? '100%' : undefined, display: 'block' }}
-                draggable={false}
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      {fullSrc && <ScreenshotViewer src={fullSrc} onClose={() => setFullSrc(null)} />}
     </div>
   )
 }

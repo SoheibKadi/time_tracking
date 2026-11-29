@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { api } from '@/lib/api'
 import type { Contract } from '@/types'
@@ -16,6 +16,7 @@ import { ArrowLeft } from 'lucide-react'
 export default function NewInvoice() {
   const navigate = useNavigate()
   const { toast } = useToast()
+  const queryClient = useQueryClient()
 
   const [contractId, setContractId] = useState('')
   const [periodStart, setPeriodStart] = useState('')
@@ -44,6 +45,7 @@ export default function NewInvoice() {
       return data
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] })
       toast({ title: 'Invoice created' })
       navigate('/dashboard/invoices')
     },
