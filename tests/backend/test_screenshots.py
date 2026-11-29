@@ -1,6 +1,7 @@
 """Suite 5 — Screenshots (6 tests)."""
 import uuid
 from datetime import datetime, timezone, timedelta
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -34,6 +35,22 @@ def test_get_screenshot_image_url(client, screenshot, worker_headers):
     resp = client.get(f"/v1/screenshots/{screenshot['id']}/image", headers=worker_headers)
     assert resp.status_code == 200
     assert "url" in resp.json()
+
+
+def test_get_screenshot_by_window(client, screenshot, window, worker_headers):
+    """Regression: dashboard was calling /screenshots/{window_id}/image (wrong ID type).
+    GET /screenshots/by-window/{window_id} must return the URL and screenshot id.
+    """
+    resp = client.get(f"/v1/screenshots/by-window/{window['id']}", headers=worker_headers)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert "url" in body
+    assert body["id"] == screenshot["id"]
+
+
+def test_get_screenshot_by_window_not_found(client, window, worker_headers):
+    resp = client.get(f"/v1/screenshots/by-window/{window['id']}", headers=worker_headers)
+    assert resp.status_code == 404
 
 
 def test_delete_within_grace_period(client, screenshot, worker_headers, db):
