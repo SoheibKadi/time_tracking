@@ -73,6 +73,38 @@ def client(db):
     app.dependency_overrides.clear()
 
 
+@pytest.fixture()
+def client_real_pdf(db):
+    """TestClient that does NOT mock render_invoice_pdf.
+
+    Used for integration tests that exercise the actual WeasyPrint path.
+    Requires WeasyPrint + GTK/Pango to be available; skipped otherwise.
+    """
+
+    def override_get_db():
+        try:
+            yield db
+        finally:
+            pass
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    fake_sha256 = "a" * 64
+
+    with patch("app.main._seed_admin"), \
+         patch("app.api.v1.screenshots.upload_screenshot",
+               return_value=("screenshots/test.png", "thumbnails/test.jpg", fake_sha256)), \
+         patch("app.api.v1.screenshots.get_presigned_url",
+               return_value="https://storage.example.com/img.png"), \
+         patch("app.api.v1.screenshots.delete_object"), \
+         patch("app.api.v1.share.get_presigned_url",
+               return_value="https://storage.example.com/thumb.png"):
+        # render_invoice_pdf is intentionally NOT mocked here
+        yield TestClient(app, raise_server_exceptions=True)
+
+    app.dependency_overrides.clear()
+
+
 # ── User / auth fixtures ──────────────────────────────────────────────────────
 
 def _make_user(db, email, name, role=UserRole.worker):
