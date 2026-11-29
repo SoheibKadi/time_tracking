@@ -8,12 +8,15 @@ from app.database import SessionLocal
 from app.api.v1.router import api_router, share_router
 from app.models import User, Organization, FreelancerProfile, UserRole
 from app.services.auth import hash_password
+from app.services import scheduler as auto_invoice_scheduler
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _seed_admin()
+    auto_invoice_scheduler.start()
     yield
+    auto_invoice_scheduler.stop()
 
 
 def _seed_admin() -> None:

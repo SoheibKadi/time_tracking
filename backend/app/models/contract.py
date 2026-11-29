@@ -1,6 +1,6 @@
 import uuid
 import enum
-from sqlalchemy import Column, String, Numeric, Integer, DateTime, ForeignKey, Enum as SAEnum, func
+from sqlalchemy import Column, String, Numeric, Integer, Boolean, DateTime, ForeignKey, Enum as SAEnum, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -25,6 +25,7 @@ class Contract(Base):
     screenshot_interval_min = Column(Integer, nullable=False, default=10)
     status = Column(SAEnum(ContractStatus), nullable=False, default=ContractStatus.active)
     share_token = Column(UUID(as_uuid=True), nullable=False, default=uuid.uuid4, unique=True, index=True)
+    auto_invoice = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     organization = relationship("Organization", back_populates="contracts")

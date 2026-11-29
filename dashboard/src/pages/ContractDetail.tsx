@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { format, differenceInMinutes, differenceInSeconds, parseISO } from 'date-fns'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
-import { Copy, RefreshCw, ArrowLeft, Check, X, Eye, Download, Trash2 } from 'lucide-react'
+import { Copy, RefreshCw, ArrowLeft, Check, X, Eye, Download, Trash2, CalendarClock } from 'lucide-react'
 import { api, exportContractCSV, deleteScreenshot, deleteWindow } from '@/lib/api'
 import type { Contract, TimeWindow } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -51,6 +51,7 @@ interface ScreenshotThumbProps {
 function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThumbProps) {
   const [revealed, setRevealed] = useState(false)
   const [fullSrc, setFullSrc] = useState<string | null>(null)
+  const [zoom, setZoom] = useState(1)
   const [loading, setLoading] = useState(false)
   const [screenshotId, setScreenshotId] = useState<string | null>(null)
   const [remaining, setRemaining] = useState(0)
@@ -99,6 +100,11 @@ function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThum
     }
   }
 
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault()
+    setZoom((z) => Math.min(5, Math.max(0.5, z + (e.deltaY > 0 ? -0.15 : 0.15))))
+  }
+
   const handleDelete = async () => {
     if (!screenshotId) return
     try {
@@ -136,9 +142,19 @@ function ScreenshotThumb({ windowId, windowEndedAt, contractId }: ScreenshotThum
         </Button>
       )}
       {fullSrc && (
-        <Dialog open onOpenChange={() => setFullSrc(null)}>
-          <DialogContent className="max-w-4xl">
-            <img src={fullSrc} alt="Screenshot" className="w-full rounded" />
+        <Dialog open onOpenChange={() => { setFullSrc(null); setZoom(1) }}>
+          <DialogContent className="max-w-5xl p-2">
+            <p className="text-xs text-muted-foreground text-center pb-1">Scroll to zoom · {Math.round(zoom * 100)}%</p>
+            <div
+              className="overflow-auto max-h-[80vh] rounded cursor-zoom-in"
+              onWheel={handleWheel}
+            >
+              <img
+                src={fullSrc}
+                alt="Screenshot"
+                style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', display: 'block', transition: 'transform 0.1s' }}
+              />
+            </div>
           </DialogContent>
         </Dialog>
       )}
@@ -190,6 +206,18 @@ export default function ContractDetail() {
       setDeleteWindowId(null)
     },
     onError: () => toast({ title: 'Failed to remove window', variant: 'destructive' }),
+  })
+
+  const toggleAutoInvoice = useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const { data } = await api.patch(`/v1/contracts/${id}`, { auto_invoice: enabled })
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['contracts'] })
+      toast({ title: contract?.auto_invoice ? 'Auto-invoice disabled' : 'Auto-invoice enabled' })
+    },
+    onError: () => toast({ title: 'Failed to update contract', variant: 'destructive' }),
   })
 
   const regenerateToken = useMutation({
@@ -289,6 +317,16 @@ export default function ContractDetail() {
           <div className="flex gap-2 mt-4">
             <Button variant="outline" size="sm" onClick={copyShareUrl}>
               <Copy className="h-4 w-4" /> Copy Share URL
+            </Button>
+            <Button
+              variant={contract.auto_invoice ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => toggleAutoInvoice.mutate(!contract.auto_invoice)}
+              disabled={toggleAutoInvoice.isPending}
+              title="Create a draft invoice automatically every Monday for the previous week"
+            >
+              <CalendarClock className="h-4 w-4" />
+              {contract.auto_invoice ? 'Auto-Invoice On' : 'Auto-Invoice Off'}
             </Button>
             <Button variant="outline" size="sm" onClick={() => regenerateToken.mutate()} disabled={regenerateToken.isPending}>
               <RefreshCw className={cn('h-4 w-4', regenerateToken.isPending && 'animate-spin')} />

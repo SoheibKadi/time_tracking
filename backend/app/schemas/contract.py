@@ -34,6 +34,7 @@ class ContractUpdate(BaseModel):
     weekly_hour_limit: Optional[Decimal] = None
     screenshot_interval_min: Optional[int] = None
     status: Optional[ContractStatus] = None
+    auto_invoice: Optional[bool] = None
 
 
 class ContractOut(BaseModel):
@@ -43,6 +44,7 @@ class ContractOut(BaseModel):
     weekly_hour_limit: Optional[Decimal]
     screenshot_interval_min: int
     status: ContractStatus
+    auto_invoice: bool
     share_token: uuid.UUID
     created_at: datetime
     client_profile: Optional[ClientProfileOut]

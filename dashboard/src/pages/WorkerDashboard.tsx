@@ -19,7 +19,7 @@ function statusVariant(status: Contract['status']) {
 }
 
 function getShareUrl(token: string) {
-  return `${window.location.origin}/share/${token}`
+  return `${window.location.origin}/client/${token}`
 }
 
 interface NewContractForm {
