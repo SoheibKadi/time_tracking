@@ -1,6 +1,8 @@
 """Suite 7 — Invoicing (10 tests)."""
+import io
 import uuid
 from datetime import date, datetime, timezone, timedelta
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -96,4 +98,49 @@ def test_download_pdf(client, contract, worker_headers):
 def test_invoice_wrong_owner(client, worker2, worker2_headers, contract, worker_headers):
     inv_id = _create_invoice(client, contract["id"], worker_headers).json()["id"]
     resp = client.get(f"/v1/invoices/{inv_id}/pdf", headers=worker2_headers)
+    assert resp.status_code == 404
+
+
+def test_pdf_render_passes_uncompressed_flag(mocker):
+    """Regression: WeasyPrint 62.x raises AttributeError in its zopfli
+    compression path ('super' has no attribute 'transform'). The fix is
+    to always call write_pdf(buf, uncompressed_pdf=True).
+
+    Before fix: write_pdf(buf) — no uncompressed_pdf argument.
+    After fix:  write_pdf(buf, uncompressed_pdf=True).
+    """
+    write_pdf_kwargs = {}
+
+    class _FakeDoc:
+        def write_pdf(self, buf, **kwargs):
+            write_pdf_kwargs.update(kwargs)
+            buf.write(b"%PDF-1.4 test")
+
+    mocker.patch("weasyprint.HTML", return_value=_FakeDoc())
+    mocker.patch(
+        "app.services.pdf._jinja_env.get_template",
+        return_value=MagicMock(render=lambda **kw: "<html><body>Test</body></html>"),
+    )
+
+    from app.services.pdf import render_invoice_pdf
+    result = render_invoice_pdf({})
+
+    assert result.startswith(b"%PDF"), "Should produce PDF bytes"
+    assert write_pdf_kwargs.get("uncompressed_pdf") is True, (
+        "uncompressed_pdf=True must be passed to write_pdf to avoid "
+        "WeasyPrint zopfli AttributeError on Python 3.12"
+    )
+
+
+def test_delete_invoice(client, contract, worker_headers):
+    inv_id = _create_invoice(client, contract["id"], worker_headers).json()["id"]
+    resp = client.delete(f"/v1/invoices/{inv_id}", headers=worker_headers)
+    assert resp.status_code == 204
+    # Confirm it's gone
+    assert client.get("/v1/invoices", headers=worker_headers).json() == []
+
+
+def test_delete_invoice_wrong_owner(client, contract, worker_headers, worker2_headers):
+    inv_id = _create_invoice(client, contract["id"], worker_headers).json()["id"]
+    resp = client.delete(f"/v1/invoices/{inv_id}", headers=worker2_headers)
     assert resp.status_code == 404
