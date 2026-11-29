@@ -45,7 +45,10 @@ def client_view(token: uuid.UUID, db: Session = Depends(get_db)):
     windows = (
         db.query(TimeWindow)
         .join(WorkSession)
-        .filter(WorkSession.contract_id == contract.id)
+        .filter(
+            WorkSession.contract_id == contract.id,
+            TimeWindow.status != WindowStatus.deleted,
+        )
         .order_by(TimeWindow.started_at.desc())
         .all()
     )
@@ -89,6 +92,7 @@ def client_screenshot(token: uuid.UUID, screenshot_id: uuid.UUID, db: Session = 
             Screenshot.id == screenshot_id,
             WorkSession.contract_id == contract.id,
             Screenshot.deleted_at.is_(None),
+            TimeWindow.status != WindowStatus.deleted,
         )
         .first()
     )
@@ -158,7 +162,10 @@ def _get_share_data_sync(token_str: str) -> Optional[dict]:
         windows = (
             db.query(TimeWindow)
             .join(WorkSession)
-            .filter(WorkSession.contract_id == contract.id)
+            .filter(
+                WorkSession.contract_id == contract.id,
+                TimeWindow.status != WindowStatus.deleted,
+            )
             .order_by(TimeWindow.started_at.desc())
             .all()
         )
