@@ -25,6 +25,7 @@ backend/alembic/versions/*.pyc
 # Local storage spool (agent)
 agent/spool/
 agent/agent.db
+agent/agent.env
 
 # OS
 .DS_Store
