@@ -8,7 +8,7 @@ from typing import Callable, Optional
 
 from tracker.config import config
 from tracker.database import SessionLocal
-from tracker.models import LocalSession, LocalWindow, LocalActivitySample, LocalScreenshot, SyncStatus
+from tracker.models import LocalSession, LocalWindow, LocalActivitySample, LocalScreenshot
 from tracker.activity import ActivitySampler
 from tracker import screenshot as sc
 

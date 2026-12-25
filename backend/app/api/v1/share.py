@@ -1,5 +1,4 @@
 import asyncio
-import json
 import uuid
 import smtplib
 import email.message

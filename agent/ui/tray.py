@@ -157,7 +157,6 @@ class TrayIcon(QSystemTrayIcon):
     @pyqtSlot(str, str)
     def _show_screenshot_preview(self, path: str, window_id: str):
         from ui.dialogs import ScreenshotPreviewDialog
-        import httpx
         from tracker.database import SessionLocal
         from tracker.models import LocalScreenshot, LocalWindow, SyncStatus
 

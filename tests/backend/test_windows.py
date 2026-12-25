@@ -1,8 +1,6 @@
 """Suite 4 — Time windows (9 tests)."""
-import uuid
 from datetime import datetime, timezone, timedelta
 
-import pytest
 
 from tests.backend.conftest import make_window_in_db
 from app.models import WindowStatus

@@ -12,7 +12,7 @@ Design
 """
 import uuid
 from datetime import datetime, timezone, timedelta
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,10 +23,12 @@ from app.main import app
 from app.deps import get_db
 from app.models import (
     Base, User, UserRole, Organization, FreelancerProfile,
-    Contract, ClientProfile, WorkSession, TimeWindow, WindowStatus,
-    Screenshot, ActivitySample,
+    TimeWindow, WindowStatus,
 )
-from app.services.auth import hash_password
+from app.services.auth import hash_password, pwd_context
+
+# Cheap password hashing: the tests log in constantly and do not test bcrypt itself
+pwd_context.update(bcrypt__rounds=4)
 
 # ── Database fixture ──────────────────────────────────────────────────────────
 

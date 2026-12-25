@@ -1,5 +1,4 @@
 """Suite 3 — Work sessions (5 tests)."""
-import pytest
 
 
 def test_start_session(client, contract, worker_headers):

@@ -1,7 +1,10 @@
 """Application blocklist: fetch from server, check window, blur screenshot."""
-import io
 import logging
 import threading
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +26,7 @@ class BlocklistManager:
         with self._lock:
             return any(p in text for p in self._patterns)
 
-    def blur_image(self, img) -> "PIL.Image.Image":
+    def blur_image(self, img) -> "Image.Image":
         from PIL import ImageFilter
         return img.filter(ImageFilter.GaussianBlur(radius=25))
 

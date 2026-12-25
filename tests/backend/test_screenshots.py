@@ -1,9 +1,7 @@
 """Suite 5 — Screenshots (6 tests)."""
 import uuid
 from datetime import datetime, timezone, timedelta
-from unittest.mock import MagicMock
 
-import pytest
 
 from app.models import Screenshot, TimeWindow, WindowStatus
 

@@ -7,7 +7,6 @@ window matches the user's application blocklist.
 import hashlib
 import io
 import logging
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 

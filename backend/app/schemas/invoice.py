@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, date
 from decimal import Decimal
 from typing import Optional, List
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel
 
 from app.models.invoice import InvoiceStatus
 

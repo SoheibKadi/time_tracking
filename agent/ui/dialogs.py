@@ -155,7 +155,6 @@ class ScreenshotPreviewDialog(QDialog):
         self.setWindowTitle("Screenshot captured")
         self.setMinimumSize(500, 380)
 
-        from PyQt6.QtWidgets import QScrollArea
         from PyQt6.QtGui import QPixmap
         from PyQt6.QtCore import QTimer
 

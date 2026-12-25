@@ -1,5 +1,4 @@
 """Suite 2 — Contracts & freelancer profile (8 tests)."""
-import pytest
 
 
 def test_create_contract(client, worker_headers):

@@ -1,8 +1,6 @@
 """HTTP sync agent: uploads pending windows and screenshots to the backend."""
 import logging
 import threading
-import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx

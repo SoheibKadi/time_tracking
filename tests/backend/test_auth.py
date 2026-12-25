@@ -1,5 +1,4 @@
 """Suite 1 — Authentication (8 tests)."""
-import pytest
 
 
 def test_login_valid(client, worker):
