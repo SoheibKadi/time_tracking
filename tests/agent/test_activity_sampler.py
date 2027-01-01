@@ -5,7 +5,6 @@ The sampler's accumulation logic is tested by directly calling the internal
 listener callbacks.
 """
 import math
-import pytest
 
 from tracker.activity import ActivitySampler
 

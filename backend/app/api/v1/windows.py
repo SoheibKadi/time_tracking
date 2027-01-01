@@ -1,6 +1,6 @@
 import uuid
-from datetime import datetime, timezone
-from typing import List
+from datetime import datetime, timedelta, timezone
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
@@ -12,14 +12,59 @@ from app.ws import mark_updated
 
 router = APIRouter(prefix="/windows", tags=["windows"])
 
+# Clock corrections can make neighbouring windows overlap slightly. Refusing those
+# would cost the worker a whole window, so only a real overlap is refused.
+OVERLAP_TOLERANCE = timedelta(seconds=30)
+
+
+def _find_repeat(body: WindowCreate, user: User, db: Session) -> Optional[TimeWindow]:
+    """Return the window an earlier attempt of this upload created, if any."""
+    if body.id:
+        found = db.query(TimeWindow).filter(TimeWindow.id == body.id).first()
+        if found:
+            if found.session.worker_id != user.id or found.session_id != body.session_id:
+                raise HTTPException(status_code=409, detail="Window id is already in use")
+            return found
+    # Older agents send no id, so an identical window counts as a repeat too
+    return db.query(TimeWindow).filter(
+        TimeWindow.session_id == body.session_id,
+        TimeWindow.started_at == body.started_at,
+        TimeWindow.ended_at == body.ended_at,
+    ).first()
+
 
 @router.post("", response_model=WindowOut, status_code=201)
-def submit_window(body: WindowCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def submit_window(
+    body: WindowCreate,
+    response: Response,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     session = db.query(WorkSession).filter(WorkSession.id == body.session_id, WorkSession.worker_id == user.id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
+    repeat = _find_repeat(body, user, db)
+    if repeat:
+        response.status_code = 200
+        return repeat
+
+    overlap = (
+        db.query(TimeWindow)
+        .join(WorkSession)
+        .filter(
+            WorkSession.worker_id == user.id,
+            TimeWindow.status != WindowStatus.deleted,
+            TimeWindow.started_at < body.ended_at - OVERLAP_TOLERANCE,
+            TimeWindow.ended_at > body.started_at + OVERLAP_TOLERANCE,
+        )
+        .first()
+    )
+    if overlap:
+        raise HTTPException(status_code=409, detail="This time overlaps a window that is already recorded")
+
     window = TimeWindow(
+        id=body.id or uuid.uuid4(),
         session_id=body.session_id,
         started_at=body.started_at,
         ended_at=body.ended_at,
@@ -36,6 +81,7 @@ def submit_window(body: WindowCreate, user: User = Depends(get_current_user), db
             sample_index=sample.sample_index,
             keystrokes=sample.keystrokes,
             mouse_clicks=sample.mouse_clicks,
+            scroll_clicks=sample.scroll_clicks,
             mouse_distance_px=sample.mouse_distance_px,
             sampled_at=sample.sampled_at,
         ))

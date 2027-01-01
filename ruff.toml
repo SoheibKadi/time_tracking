@@ -1,0 +1,13 @@
+target-version = "py311"
+extend-exclude = [".venv", "agent/spool"]
+
+[lint]
+# E9/F: real errors. B: likely bugs. S110: silently swallowed exceptions.
+# S113: HTTP calls without a timeout. S701: unescaped HTML templates.
+select = ["E9", "F", "B", "S110", "S113", "S701"]
+ignore = ["B008"] # FastAPI's Depends()/File()/Form() defaults are intended
+
+[lint.per-file-ignores]
+# KNOWN DEBT: remove each entry in the change that fixes it. Do not add new ones.
+"backend/app/services/pdf.py" = ["S701"]  # invoice HTML is not escaped (audit issue 13)
+"backend/app/api/v1/share.py" = ["S110"]  # WebSocket and email errors are swallowed

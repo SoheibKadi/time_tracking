@@ -1,0 +1,59 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0
+      - run: pip install -r backend/requirements.txt -r tests/requirements.txt
+      - run: python scripts/check.py python
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: dashboard/package-lock.json }
+      - run: npm ci
+        working-directory: dashboard
+      - run: python3 scripts/check.py dashboard
+      - run: npm run build
+        working-directory: dashboard
+
+  windows-scripts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/check.py scripts
+
+  # The unit tests use SQLite, so exercise the real database and image here.
+  deployment:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: ci }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ci" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SECRET_KEY: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t backend-ci backend
+      - name: Migrations apply, roll back and re-apply on Postgres
+        run: >
+          docker run --rm --network host -e DATABASE_URL -e SECRET_KEY backend-ci
+          sh -c "alembic upgrade head && alembic downgrade base && alembic upgrade head"
+      - name: Compose file is valid
+        run: cp .env.example .env && docker compose config --quiet

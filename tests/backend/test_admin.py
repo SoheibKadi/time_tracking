@@ -1,5 +1,4 @@
 """Suite 8 — Admin panel (7 tests)."""
-import pytest
 
 
 def test_list_users_admin(client, admin_headers, worker, worker2):

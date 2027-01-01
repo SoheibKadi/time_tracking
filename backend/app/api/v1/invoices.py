@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from typing import List
 
@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.deps import get_db, get_current_user
-from app.models import User, Contract, WorkSession, TimeWindow, WindowStatus, FreelancerProfile, Invoice, InvoiceLineItem, InvoiceStatus
+from app.models import User, Contract, WorkSession, TimeWindow, WindowStatus, FreelancerProfile, Invoice, InvoiceLineItem
 from app.schemas import InvoiceCreate, InvoiceUpdate, InvoiceOut
 from app.services.pdf import render_invoice_pdf
 

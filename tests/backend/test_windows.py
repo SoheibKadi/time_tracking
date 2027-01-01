@@ -1,8 +1,6 @@
 """Suite 4 — Time windows (9 tests)."""
-import uuid
 from datetime import datetime, timezone, timedelta
 
-import pytest
 
 from tests.backend.conftest import make_window_in_db
 from app.models import WindowStatus
@@ -56,9 +54,13 @@ def test_submit_manual_window(client, session_obj, worker_headers):
 
 
 def test_list_windows_for_contract(client, contract, session_obj, worker_headers):
-    for _ in range(3):
-        client.post("/v1/windows", headers=worker_headers,
-                    json=_window_payload(session_obj["id"]))
+    end = _now()
+    for n in range(3):
+        client.post("/v1/windows", headers=worker_headers, json={
+            "session_id": session_obj["id"],
+            "started_at": (end - timedelta(minutes=10 * (n + 1))).isoformat(),
+            "ended_at": (end - timedelta(minutes=10 * n)).isoformat(),
+        })
     resp = client.get(f"/v1/windows/contract/{contract['id']}", headers=worker_headers)
     assert resp.status_code == 200
     assert len(resp.json()) == 3

@@ -1,5 +1,4 @@
 """Suite B — Agent BlocklistManager (5 tests)."""
-import pytest
 from PIL import Image
 
 from tracker.blocklist import BlocklistManager

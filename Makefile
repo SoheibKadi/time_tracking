@@ -1,4 +1,4 @@
-.PHONY: setup start stop logs update help
+.PHONY: setup start stop logs update check help
 
 help:
 	@echo "Time Tracker — available targets:"
@@ -7,6 +7,7 @@ help:
 	@echo "  make stop          Stop the Docker stack"
 	@echo "  make logs          Tail all container logs  (SERVICE=backend to filter)"
 	@echo "  make update        Pull latest code and restart"
+	@echo "  make check         Run all checks (lint, types, tests)"
 	@echo "  make tunnel        Expose local stack via Cloudflare Tunnel (Option A)"
 	@echo "  make deploy-pages  Deploy dashboard to Cloudflare Pages (Option B)"
 
@@ -25,6 +26,9 @@ logs:
 
 update:
 	./scripts/update.sh
+
+check:
+	python scripts/check.py
 
 tunnel:
 	@chmod +x scripts/tunnel.sh

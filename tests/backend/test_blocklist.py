@@ -1,5 +1,4 @@
 """Suite 9 — Application blocklist (5 tests)."""
-import pytest
 
 
 def test_add_pattern(client, worker_headers):

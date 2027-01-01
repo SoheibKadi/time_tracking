@@ -3,10 +3,8 @@ import io
 import csv
 from datetime import date, datetime, timezone, timedelta
 
-import pytest
 
 from tests.backend.conftest import make_window_in_db
-from app.models import WindowStatus
 
 
 EXPECTED_HEADERS = [

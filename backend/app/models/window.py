@@ -1,6 +1,6 @@
 import uuid
 import enum
-from sqlalchemy import Column, String, SmallInteger, Boolean, Text, DateTime, ForeignKey, Enum as SAEnum, func
+from sqlalchemy import Column, SmallInteger, Boolean, Text, DateTime, ForeignKey, Enum as SAEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 

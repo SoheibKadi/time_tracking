@@ -1,7 +1,5 @@
 """Suite 7 — Invoicing (10 tests)."""
-import io
-import uuid
-from datetime import date, datetime, timezone, timedelta
+from datetime import date
 from unittest.mock import MagicMock
 
 import pytest
@@ -178,10 +176,9 @@ def test_invoice_pdf_full_flow(client_real_pdf, db):
     fixture (which mocks render_invoice_pdf). All setup is done inline here.
     """
     from tests.backend.conftest import _make_user, _login, make_window_in_db
-    from app.models import Organization, FreelancerProfile
 
     # ── Set up a user + contract directly (no `client` fixture) ──────────────
-    user = _make_user(db, "pdf_test@test.com", "PDF Tester")
+    _make_user(db, "pdf_test@test.com", "PDF Tester")
     headers = _login(client_real_pdf, "pdf_test@test.com")
 
     contract_resp = client_real_pdf.post("/v1/contracts", headers=headers, json={

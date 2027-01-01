@@ -1,8 +1,7 @@
 """Suite 6 — Shareable client link and disputes (10 tests)."""
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 
-import pytest
 
 from tests.backend.conftest import make_window_in_db
 from app.models import WindowStatus, Screenshot
@@ -78,7 +77,7 @@ def test_client_cannot_dispute_deleted(client, contract, db, session_obj):
 
 
 def test_websocket_accepts_valid_token(client, contract):
-    with client.websocket_connect(f"/share/ws/{contract['share_token']}") as ws:
+    with client.websocket_connect(f"/share/ws/{contract['share_token']}"):
         pass  # connection accepted and closed cleanly
 
 

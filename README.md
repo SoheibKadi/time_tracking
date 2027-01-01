@@ -343,6 +343,8 @@ SERVER_URL=https://time-tracker.railway.app
 
 ## Development
 
+Read [CONTRIBUTING.md](./CONTRIBUTING.md) first. Run `python scripts/check.py` before every commit.
+
 ### Backend (without Docker)
 
 ```bash
