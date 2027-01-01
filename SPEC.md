@@ -107,7 +107,9 @@ A self-hosted, desktop-based time-tracking application built for freelancers who
 #### 5.2.1 Time Session Controller
 - Tracks start / pause / stop per contract.
 - Maintains a running 10-minute "memo" window; each window produces one activity record.
-- Saves session state to SQLite so a crash does not lose the current window.
+- Saves session state to SQLite so a crash does not lose the current window. After a crash, the window is closed at its last recorded activity and uploaded, unless it is more than 72 hours old.
+- Quitting the agent closes and saves the current window. Nothing is captured after pause, stop or quit.
+- Time while the computer sleeps is never counted: the window ends when sleep starts and a new one begins on wake.
 - **Manual activity override:** the worker can mark any window as "manual" (e.g., *"in a meeting"*, *"watching a tutorial"*) before or during the window. Manual windows skip the activity-level calculation, display a fixed badge instead of a score, and require a short free-text reason. The override and its reason are visible to the client on the dashboard, maintaining full transparency.
 
 #### 5.2.2 Screenshot Capturer
@@ -129,6 +131,9 @@ A self-hosted, desktop-based time-tracking application built for freelancers who
 - Uploads pending screenshots and activity records via HTTPS.
 - Uses an exponential back-off retry queue (max 72 hours retention for offline scenarios).
 - Verifies server-side receipt acknowledgement before purging local records.
+- Sends its own ID with every session and window, so repeating an upload never creates a second copy.
+- Retries temporary errors (timeouts, 401, 429, 5xx). Windows the server refuses (400, 404, 409, 422) are kept locally as "rejected" and shown to the worker.
+- Waits until a screenshot can no longer be deleted before uploading its window.
 
 ### 5.3 System Tray UI
 - Icon states: Idle (grey), Tracking (green), Paused (yellow), Error (red).
@@ -212,6 +217,8 @@ Invoice
 InvoiceLineItem
   id, invoice_id, description, hours, rate, amount
 ```
+
+**Time window rules** (enforced by the API): a window ends after it starts, lasts at most 20 minutes, is not in the future, has an activity level of 0–10, and has a reason if it is manual. It may not overlap another window of the same worker by more than 30 seconds. Repeating an upload returns the existing window.
 
 ### 6.3 API Surface (v1)
 
@@ -312,6 +319,8 @@ After **5 consecutive minutes** of zero keyboard and mouse activity during an ac
 > *"No activity detected for 5 minutes. Are you still working?"*
 > **[Yes, keep tracking]** | **[Pause]**
 
+- Activity means key presses, clicks, scrolling or mouse movement. Manual windows are never idle.
+- While the question is open, windows that may contain idle time are not uploaded.
 - If the worker confirms, tracking continues normally and the low-activity period is included in the current window (it will register a low activity score unless a manual override is applied).
 - If the worker clicks Pause, or dismisses the prompt without responding within 2 minutes, the session is auto-paused and the idle period is excluded from billable time.
 - The idle threshold (default 5 min) is configurable in Preferences.

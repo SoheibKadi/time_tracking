@@ -33,7 +33,13 @@ class TrayIcon(QSystemTrayIcon):
             on_idle_prompt=self._on_idle_prompt,
             on_screenshot_captured=self._on_screenshot_captured,
         )
-        self._sync_agent = SyncAgent()
+        self._controller.recover()
+        self._sync_agent = SyncAgent(on_problem=self._on_sync_problem)
+        self._idle_dialog = None
+        self._sync_problem = ""
+
+        # Covers the Quit menu and the system logging out
+        app.aboutToQuit.connect(self._shutdown)
 
         self._build_menu()
         self.setToolTip("Time Tracker — Idle")
@@ -129,6 +135,10 @@ class TrayIcon(QSystemTrayIcon):
         from ui.dialogs import LoginDialog
         LoginDialog().exec()
 
+    def _shutdown(self):
+        self._sync_agent.stop()
+        self._controller.shutdown()
+
     # ── controller callbacks (may arrive from non-Qt thread) ─────────────────
 
     @pyqtSlot(str)
@@ -136,20 +146,40 @@ class TrayIcon(QSystemTrayIcon):
         self._state = state
         self.setIcon(ICONS.get(state, ICONS["idle"]))
         label = {"idle": "Idle", "tracking": "Tracking", "paused": "Paused"}.get(state, state.capitalize())
-        self.setToolTip(f"Time Tracker — {label}")
+        problem = f"\n⚠ {self._sync_problem}" if self._sync_problem else ""
+        self.setToolTip(f"Time Tracker — {label}{problem}"[:127])  # Windows limit
         self._update_menu_state()
+        if state != "tracking" and self._idle_dialog:
+            # Auto-paused without an answer: "Yes" would no longer do anything
+            self._idle_dialog.reject()
+            self.showMessage("Tracking paused", "No answer, so the idle time was not counted. Start again when you are back.",
+                             QSystemTrayIcon.MessageIcon.Warning)
 
     def _on_state_change(self, state: str):
         QMetaObject.invokeMethod(self, "_set_state", Qt.ConnectionType.QueuedConnection, Q_ARG(str, state))
 
+    @pyqtSlot(str)
+    def _set_sync_problem(self, message: str):
+        self._sync_problem = message
+        self._set_state(self._state)
+        if message:
+            self.showMessage("Upload problem", message, QSystemTrayIcon.MessageIcon.Warning)
+
+    def _on_sync_problem(self, message):
+        QMetaObject.invokeMethod(self, "_set_sync_problem", Qt.ConnectionType.QueuedConnection, Q_ARG(str, message or ""))
+
     @pyqtSlot()
     def _show_idle_prompt(self):
         from ui.dialogs import IdlePromptDialog
-        dlg = IdlePromptDialog()
-        if dlg.exec():
+        if self._state != "tracking":
+            return
+        self._idle_dialog = IdlePromptDialog()
+        confirmed = self._idle_dialog.exec()
+        self._idle_dialog = None
+        if confirmed:
             self._controller.confirm_still_working()
         else:
-            self._controller.pause()
+            self._controller.pause()  # does nothing if it was already auto-paused
 
     def _on_idle_prompt(self):
         QMetaObject.invokeMethod(self, "_show_idle_prompt", Qt.ConnectionType.QueuedConnection)
@@ -170,11 +200,11 @@ class TrayIcon(QSystemTrayIcon):
                 ss = db.query(LocalScreenshot).filter(LocalScreenshot.window_id == window_id).first()
                 w = db.query(LocalWindow).filter(LocalWindow.id == window_id).first()
                 if ss:
-                    ss.sync_status = SyncStatus.failed
+                    ss.sync_status = SyncStatus.deleted
                     import pathlib
                     pathlib.Path(ss.local_path).unlink(missing_ok=True)
                 if w:
-                    w.sync_status = SyncStatus.failed
+                    w.sync_status = SyncStatus.deleted
                 db.commit()
             finally:
                 db.close()

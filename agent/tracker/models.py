@@ -14,7 +14,10 @@ class Base(DeclarativeBase):
 class SyncStatus(str, enum.Enum):
     pending = "pending"
     uploaded = "uploaded"
-    failed = "failed"
+    held = "held"          # closed, waiting for the answer to the idle question
+    deleted = "deleted"    # deleted by the worker, or nothing left to bill
+    rejected = "rejected"  # refused by the server; kept here and shown to the worker
+    failed = "failed"      # written by older versions for both deleted and refused
 
 
 class LocalWindow(Base):

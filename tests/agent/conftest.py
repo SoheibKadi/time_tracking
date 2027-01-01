@@ -24,3 +24,19 @@ for _mod in [
     "pynput", "pynput.keyboard", "pynput.mouse",
 ]:
     sys.modules.setdefault(_mod, MagicMock())
+
+import pytest  # noqa: E402
+
+# The backend fixtures, for tests that run the agent against the real API
+from tests.backend.conftest import client, contract, db, worker, worker_headers  # noqa: E402, F401
+
+
+@pytest.fixture(autouse=True)
+def _empty_agent_db():
+    from tracker.database import SessionLocal
+    from tracker.models import Base
+
+    with SessionLocal() as session:
+        for table in Base.metadata.sorted_tables:
+            session.execute(table.delete())
+        session.commit()
